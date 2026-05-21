@@ -1,0 +1,17 @@
+[Unit]
+Description=Firewall Docker-published ports off the public internet
+# DOCKER-USER only exists once dockerd has built its iptables chains.
+After=docker.service
+Requires=docker.service
+# Re-apply the rules whenever Docker is restarted.
+PartOf=docker.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/opt/docker-public-firewall/docker-public-firewall.sh
+# If the NIC can't be auto-detected, pin it here, e.g.:
+# Environment=IFACE=enp41s0
+
+[Install]
+WantedBy=multi-user.target
