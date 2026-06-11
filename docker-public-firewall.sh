@@ -70,6 +70,15 @@ while read -r raw _ || [ -n "${raw:-}" ]; do
   SPECS+=("$port/$proto")
 done < "$PORTS_FILE"
 
+# Deduplicate SPECS using an associative array
+declare -A _seen
+_deduped=()
+for spec in "${SPECS[@]}"; do
+  [[ -z "${_seen[$spec]:-}" ]] && { _seen[$spec]=1; _deduped+=("$spec"); }
+done
+SPECS=("${_deduped[@]}")
+unset _seen _deduped
+
 # Apply one address family atomically: in a single iptables-restore --noflush
 # transaction, delete all rules previously tagged with our comment and insert
 # the new ruleset. Either the whole swap lands or nothing does — there is no
@@ -80,7 +89,7 @@ apply() {
 
   deletions="$("$ipt"-save -t filter 2>/dev/null \
     | awk -v c="$COMMENT" '
-        $0 ~ "^-A DOCKER-USER .*--comment \"" c "\"" {
+        $0 ~ "^-A DOCKER-USER .*--comment " c {
           sub(/^-A/, "-D"); print
         }')"
 
